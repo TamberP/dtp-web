@@ -97,24 +97,34 @@ def dtp_t_parse(dtp):
             case _:
                 return None # FIXME: Make this a more useful error.
 
-        aweights = dtp_aweights(dbh, int(trailer["Type"][0]), dtp[1:4])
+        trailer["AxleCount"] = int(trailer["Type"][0])
         # Character B, C, D
         if(trailer["Type"][1] != 'S'):
             # Drawbar trailers have all their weight on their axles,
             # so Total Axle Weight is the same as their GVW, and this
             # weight is encoded in their DTP number.
-            trailer["GVW"] = str(int(dtp[1:4]) * 100)
+            trailer["GVW"] = (int(dtp[1:4]) * 100)
             trailer["TAW"] = None
+            individual_axle_weight = trailer["GVW"]/trailer["AxleCount"]
+
+            # TODO: Make this not so stupid.
+            aweights["Axle1Weight"] = individual_axle_weight
+            if(trailer["AxleCount"] > 1):
+                aweights["Axle2Weight"] = individual_axle_weight
+            if(trailer["AxleCount"] > 2):
+                aweights["Axle3Weight"] = individual_axle_weight
+            if(trailer["AxleCount"] > 3):
+                aweights["Axle4Weight"] = individual_axle_weight
         else:
             # Semi-trailers are a bit more awkward, and so the number
             # encoded in their DTP is a reference into a different
             # lookup table. (TODO)
             trailer["GVW"] = aweights["GVW"]
             trailer["TAW"] = aweights["TotalAxleWeight"]
+            aweights = dtp_aweights(dbh, int(trailer["Type"][0]), dtp[1:4])
 
         # Character E: Which axles have park-brake.
         parkaxles = ''
-        trailer["AxleCount"] = int(trailer["Type"][0])
         match dtp[4]:
             case '1': # Axle 1 only
                 trailer["Park"] = [True, False, False, False]
