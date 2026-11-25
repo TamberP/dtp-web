@@ -208,7 +208,7 @@ def create_app():
                                                error = "4-axle centre drawbar trailer? How? {0} - {1}".format(numaxles,
                                                                                                               vehtype))
                     dtp_a += 4
-                    dtp_bcd = (gvw / 100)
+                    dtp_bcd = int(gvw / 100)
                     taw = gvw
                 case 'D':
                     # Full drawbar style (i.e. dolly-style)
@@ -223,7 +223,7 @@ def create_app():
                             dtp_a += 6
                         case 4:
                             dtp_a = 0
-                    dtp_bcd = (gvw / 100)
+                    dtp_bcd = int(gvw / 100)
                     taw = gvw
 
             # DTP E, which axles have park brake, comes from manual input
@@ -321,8 +321,9 @@ def create_app():
                     dtp_f = '7'
                 case '0001': # EBS
                     dtp_f = '8'
-                case _: # Not a valid combo, because EBS includes ABS & LSV
-                    dtp_f = 'X'
+                case _:
+                    # Force to 'EBS' (8) because EBS includes ABS & LSV and implies Type Approved
+                    dtp_f = '8'
 
 
             calculated_dtp = "{0}{1}{2}{3}".format(dtp_a, dtp_bcd, dtp_e, dtp_f)
@@ -332,7 +333,23 @@ def create_app():
 
     @app.route('/psv', methods=['POST', 'GET'])
     def psv():
-        return "<html><body><h1>Not Implemented</h1><a href='/'>Main Menu</a></body></html>"
+        # - quick DTP search box
+        # - Build-A-Bear^WDTP advanced psv search
+        dbh = db.get_db()
+        error = None
+        dtpmaybe = None
+
+        if(request.method == 'POST'):
+            if(request.form['dtp']):
+                dtpmaybe = request.form['dtp']
+        else:
+            dtpmaybe = request.args.get('dtp')
+
+        if(dtpmaybe):
+            psv = dtp.dtp_p_parse(dtpmaybe)
+            return render_template('psv_result.htm', dtpmaybe=dtpmaybe, psv=psv)
+        else:
+            return render_template('psv.htm', error=error)
 
     @app.route('/help')
     def show_da_help():
