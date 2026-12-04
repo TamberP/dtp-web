@@ -1,4 +1,4 @@
-#!/home/tamber/dev/dtp-web/.venv/bin/python # <-- Change this to wherever your venv python is.
+#!/usr/bin/env python
 import dtpweb
 from wsgiref.simple_server import make_server
 
